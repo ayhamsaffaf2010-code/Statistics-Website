@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>BioPatch — Live Demo</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:#f4f9ff; --card:#fff; --muted:#6b7280; --accent:#0f6fff; --accent2:#0b72d6;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef6ff);color:#041024}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:white;font-weight:800}
+    h1{margin:0;font-size:18px}
+    .small{color:var(--muted);font-size:13px}
+
+    .grid{display:grid;grid-template-columns:320px 1fr 320px;gap:18px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 8px 24px rgba(8,23,63,0.06);border:1px solid rgba(6,18,48,0.04)}
+    .row{display:flex;gap:10px}
+    .stat{display:flex;flex-direction:column;gap:6px}
+    .value{font-size:28px;font-weight:800}
+    .label{font-size:12px;color:var(--muted)}
+    button{border:0;padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+    .btn-ghost{background:transparent;color:var(--accent);border:1px solid rgba(15,111,255,0.12)}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:8px;border-bottom:1px solid #f1f5f9;text-align:left}
+    th{color:var(--muted);font-weight:700;font-size:12px}
+    .spark{height:80px}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    @media(max-width:980px){
+      .grid{grid-template-columns:1fr; padding:0}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">BP</div>
+        <div>
+          <h1>BioPatch — Live Demo</h1>
+          <div class="small">Demo Statistics</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="small" id="last">Last update: --</div>
+        <button id="pauseBtn" class="btn-ghost">Pause</button>
+        <button id="oneBtn" class="btn-primary">Generate Now</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- left: key metrics -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">Patient</div>
+            <div style="font-weight:800">Demo User</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Device</div>
+            <div style="font-weight:800">BP-TEST Demo-001</div>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #f1f5f9"/>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="card" style="padding:12px">
+            <div class="stat"><div class="value" id="hr">-- bpm</div><div class="label">Heart Rate</div></div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div class="stat"><div class="value" id="hydr">-- %</div><div class="label">Hydration</div></div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div class="stat"><div class="value" id="stress">--</div><div class="label">Stress Level</div></div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div class="stat"><div class="value" id="sleep">-- /100</div><div class="label">Sleep Quality</div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="small">Patch status</div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+            <div style="flex:1;background:#f1f5f9;height:12px;border-radius:8px;overflow:hidden">
+              <div id="batteryBar" style="height:12px;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%"></div>
+            </div>
+            <div style="width:60px;text-align:right;font-weight:700" id="batteryLabel">--%</div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- center: chart and table -->
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div style="font-weight:800">Trends (demo)</div>
+            <div class="small">Auto-updates every 2s</div>
+          </div>
+          <div class="small">Window: last 20 readings</div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:1">
+            <canvas id="hrChart" class="spark"></canvas>
+            <canvas id="hydrChart" class="spark" style="margin-top:10px"></canvas>
+          </div>
+
+          <div style="width:320px">
+            <div style="font-weight:800;margin-bottom:8px">Recent readings</div>
+            <div style="max-height:260px;overflow:auto">
+              <table>
+                <thead><tr><th>Time</th><th>HR</th><th>Hydr</th><th>Stress</th><th>Sleep</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- right: info & controls -->
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:800">Controls</div>
+            <div class="small">Tune demo behavior</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:grid;gap:8px">
+          <label class="small">Update interval (ms)</label>
+          <input id="intervalIn" type="number" value="2000" style="width:100%;padding:8px;border-radius:8px;border:1px solid #eef4ff"/>
+
+          <label class="small">Randomness level (1-5)</label>
+          <input id="noiseIn" type="range" min="1" max="5" value="2"/>
+
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button id="resetBtn" class="btn-ghost">Reset</button>
+            <button id="exportBtn" class="btn-primary">Export CSV</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #f1f5f9"/>
+
+        <div class="small">
+          <strong>About:</strong> This demo shows BioPatch readings. 
+        </div>
+      </aside>
+    </main>
+
+    <div class="footer">© Demo • BioPatch —Demo Presentation</div>
+  </div>
+
+<script>
+/* ---------- demo data engine ---------- */
+const maxPoints = 20;
+let data = []; // newest at end
+let live = true;
+let updateInterval = 2000;
+let noiseLevel = 2; // 1..5
+let timer = null;
+
+const baseline = {
+  hr: 72,   // bpm
+  hydr: 62, // %
+  stress: 30, // 0-100
+  sleep: 78, // 0-100
+  battery: 88 // %
+};
+
+function nowTime(){ return new Date().toLocaleTimeString(); }
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+function randWalk(prev, range){
+  // small walk + random shot proportional to noiseLevel
+  const drift = (Math.random()-0.5) * range * 0.3;
+  const shock = (Math.random()-0.5) * range * (0.3 + noiseLevel*0.15);
+  return prev + drift + shock;
+}
+
+function generateReading(){
+  const last = data.length ? data[data.length-1] : null;
+  const hr = Math.round(clamp(randWalk(last ? last.hr : baseline.hr, 12), 40, 140));
+  const hydr = Math.round(clamp(randWalk(last ? last.hydr : baseline.hydr, 10), 20, 100));
+  const stress = Math.round(clamp(randWalk(last ? last.stress : baseline.stress, 18), 0, 100));
+  const sleep = Math.round(clamp(randWalk(last ? last.sleep : baseline.sleep, 8), 10, 100));
+  const battery = Math.round(clamp(randWalk(last ? last.battery : baseline.battery, 6) - 0.1, 0, 100)); // slight drain
+  return {
+    t: new Date().toISOString().replace('T',' ').split('.')[0],
+    hr, hydr, stress, sleep, battery
+  };
+}
+
+function seed(){
+  data = [];
+  for(let i=0;i<10;i++){
+    data.push(generateReading());
+  }
+}
+
+/* ---------- UI updates ---------- */
+const hrEl = document.getElementById('hr');
+const hydrEl = document.getElementById('hydr');
+const stressEl = document.getElementById('stress');
+const sleepEl = document.getElementById('sleep');
+const batteryBar = document.getElementById('batteryBar');
+const batteryLabel = document.getElementById('batteryLabel');
+const lastEl = document.getElementById('last');
+const tableBody = document.getElementById('tableBody');
+
+function renderCards(){
+  const latest = data[data.length-1];
+  hrEl.textContent = `${latest.hr} bpm`;
+  hydrEl.textContent = `${latest.hydr} %`;
+  stressEl.textContent = `${latest.stress}`;
+  sleepEl.textContent = `${latest.sleep} /100`;
+  batteryBar.style.width = `${latest.battery}%`;
+  batteryLabel.textContent = `${latest.battery}%`;
+  lastEl.textContent = `Last update: ${new Date().toLocaleTimeString()}`;
+}
+
+function renderTable(){
+  tableBody.innerHTML = data.slice().reverse().map(d => `
+    <tr>
+      <td>${d.t.split(' ')[1]}</td>
+      <td>${d.hr}</td>
+      <td>${d.hydr}%</td>
+      <td>${d.stress}</td>
+      <td>${d.sleep}</td>
+    </tr>
+  `).join('');
+}
+
+/* ---------- charts ---------- */
+const hrCtx = document.getElementById('hrChart').getContext('2d');
+const hydrCtx = document.getElementById('hydrChart').getContext('2d');
+
+const hrChart = new Chart(hrCtx, {
+  type:'line',
+  data:{labels:[],datasets:[{label:'HR',data:[],tension:0.4,borderWidth:2,pointRadius:2,backgroundColor:'rgba(15,111,255,0.08)',borderColor:'rgba(15,111,255,0.95)'}]},
+  options:{responsive:true,scales:{x:{display:false},y:{beginAtZero:false}}}
+});
+const hydrChart = new Chart(hydrCtx, {
+  type:'line',
+  data:{labels:[],datasets:[{label:'Hydration',data:[],tension:0.4,borderWidth:2,pointRadius:2,backgroundColor:'rgba(11,114,214,0.08)',borderColor:'rgba(11,114,214,0.9)'}]},
+  options:{responsive:true,scales:{x:{display:false},y:{beginAtZero:true}}}
+});
+
+function renderCharts(){
+  hrChart.data.labels = data.map(d => d.t.split(' ')[1]);
+  hrChart.data.datasets[0].data = data.map(d => d.hr);
+  hrChart.update();
+
+  hydrChart.data.labels = data.map(d => d.t.split(' ')[1]);
+  hydrChart.data.datasets[0].data = data.map(d => d.hydr);
+  hydrChart.update();
+}
+
+/* ---------- engine control ---------- */
+function tick(){
+  if(!live) return;
+  const r = generateReading();
+  data.push(r);
+  if(data.length > maxPoints) data.shift();
+  renderCards(); renderTable(); renderCharts();
+}
+function start(){
+  if(timer) clearInterval(timer);
+  timer = setInterval(tick, updateInterval);
+}
+function stop(){
+  if(timer) clearInterval(timer);
+  timer = null;
+}
+
+/* ---------- controls ---------- */
+document.getElementById('pauseBtn').addEventListener('click', (e)=>{
+  live = !live;
+  e.target.textContent = live ? 'Pause' : 'Resume';
+});
+document.getElementById('oneBtn').addEventListener('click', ()=>{
+  const r = generateReading();
+  data.push(r);
+  if(data.length > maxPoints) data.shift();
+  renderCards(); renderTable(); renderCharts();
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  seed(); renderCards(); renderTable(); renderCharts();
+});
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const headers = ['timestamp','heart_rate','hydration','stress','sleep','battery'];
+  const rows = data.map(d => [d.t,d.hr,d.hydr,d.stress,d.sleep,d.battery].join(',')).join('\\n');
+  const csv = headers.join(',') + '\\n' + rows;
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='biopatch_demo.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+document.getElementById('intervalIn').addEventListener('change', (e)=>{
+  const v = parseInt(e.target.value) || 2000;
+  updateInterval = Math.max(300, v);
+  start();
+});
+document.getElementById('noiseIn').addEventListener('input', (e)=>{
+  noiseLevel = parseInt(e.target.value) || 2;
+});
+
+/* ---------- init ---------- */
+seed();
+renderCards(); renderTable(); renderCharts();
+start();
+</script>
+</body>
+</html>
